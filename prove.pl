@@ -72,9 +72,10 @@ my $proven = 0;
 for my $cert (@certs) {
     write_file("$dir/cert.pem", $cert);
 
-    # let check.pl do the recovery, and read back the curve and scalar
+    # let check.pl recover the scalar, and read back the curve and scalar
     my $out = qx($^X "$FindBin::Bin/check.pl" "$dir/cert.pem" 2>/dev/null);
-    next unless $out =~ /(P-\d+)\s+COMPROMISED\s+private scalar = (\d+)/;
+    $out =~ s/\e\[[0-9;]*m//g;    # strip ANSI SGR before matching
+    next unless $out =~ /\b(P-\d+)\s+COMPROMISED\s+private scalar = (\d+)/;
     my ($cname, $scalar) = ($1, $2);
     my $cv = $curve{$cname} or next;
 

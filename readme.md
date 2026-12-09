@@ -10,7 +10,7 @@ The disclosure says the private keys of eight eMudhra P-384 intermediates were g
 
 ### Reqs
 
-- Perl 5 (core modules only: `Math::BigInt`, `IPC::Open2`)
+- Perl 5 (core modules only: `Math::BigInt`, `IPC::Open2`, `MIME::Base64`, `File::Temp`)
 - `openssl` on `PATH`
 
 
@@ -18,6 +18,7 @@ The disclosure says the private keys of eight eMudhra P-384 intermediates were g
 
 After cloning this repo:
 
+#### check
 ```sh
 perl check.pl samples/chains/*.pem
 ```
@@ -27,6 +28,25 @@ perl check.pl samples/chains/*.pem
 - Other keys (RSA, other curves) are skipped
 - On every run, a selftest first confirms that `G` and all of `1*G..255*G` lie on each curve
 
+#### prove
+```sh
+perl prove.pl samples/chains/ov-g3c-emudhra.we-have-a-problem.com.pem
+```
+- Foreach compromised cert in the file:
+  - Rebuilds the private key from the recovered scalar
+  - Confirms its public point matches the certificate
+  - Signs a message with it
+  - Verifies that signature against public key
+- Certs without a small scalar are skipped
+
+#### forge
+```sh
+perl forge.pl samples/chains/ov-g3c-emudhra.we-have-a-problem.com.pem
+```
+- Rebuilds the compromised CA key and signs a fresh leaf for `forged.example` with it (CA:FALSE, serverAuth, SAN)
+- An optional index argument selects the cert to attack (default `2`)
+- Verifies the forged leaf against the input's self-signed root
+- The rebuilt CA key and other artifacts are written to a temp directory and should be treated as secrets
 
 ### Results
 
