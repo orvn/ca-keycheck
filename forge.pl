@@ -90,7 +90,7 @@ my %curve = (
         md    => 'sha384',
         oid   => "\x2b\x81\x04\x00\x22",
         ec    => 'secp384r1',
-        order => '0xffffffffffffffffffffffffffffffffffffffffffff'
+        order => '0xffffffffffffffffffffffffffffffffffffffffffffffff'
                . 'c7634d81f4372ddf581a0db248b0a77aecec196accc52973',
     },
     'P-256' => {
@@ -139,6 +139,9 @@ sub key_pem {
 
     my $n = Math::BigInt->new($scalar);
     my $order = Math::BigInt->from_hex($cv->{order});
+
+    die "malformed order constant for '$cv->{ec}'\n"
+        if length($cv->{order}) != 2 + 2 * $cv->{len};
 
     die "private scalar outside curve range\n"
         if $n->is_zero() || $n->is_neg() || $n->bcmp($order) >= 0;
@@ -323,6 +326,8 @@ my ($out, $check_status) = capture(
     "$FindBin::Bin/check.pl",
     "$dir/ca.pem",
 );
+
+$out =~ s/\e\[[0-9;]*m//g;    # strip ANSI SGR before matching
 
 unless (
     $out =~ /\b(P-\d+)\s+COMPROMISED\s+private scalar = (\d+)/
